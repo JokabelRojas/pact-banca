@@ -9,7 +9,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import scenarios
+from .agent import DEMO_BILLS, DEMO_MANDATE, AgentService
 from .engine import sha256_text, verify
+from .policy import Proposal, ProposalIn
+from .wallet import Wallet
 from .models import Execution, ExecutionIn, HumanApproval, Mandate, MandateIn, Report
 from .store import Store
 
@@ -17,6 +20,7 @@ app = FastAPI(title="PACT Banca", version="0.2.0",
               description="Mandatos verificables, evidencia y auditoría para agentes de IA en banca.")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 store = Store(os.environ.get("PACT_DB", "pact.db"))
+agent = AgentService(store)
 
 
 def _mandate(mid: str) -> Mandate:
@@ -121,3 +125,62 @@ def audit() -> list[dict]:
 def audit_verify() -> dict:
     ok, broken = store.verify_chain()
     return {"chain_valid": ok, "broken_at_seq": broken}
+
+
+# ======================= Agente de pagos (estilo Belo, datos simulados) =======================
+@app.get("/wallet")
+def wallet() -> dict:
+    return agent.wallet.snapshot()
+
+
+@app.post("/agent/setup", response_model=Mandate, status_code=201)
+def demo_setup() -> Mandate:
+    """Reinicia la billetera simulada y crea el mandato de la demo."""
+    global agent
+    agent = AgentService(store, Wallet())
+    from datetime import timedelta
+    return create_mandate(MandateIn(**DEMO_MANDATE, expires_at=datetime.now(timezone.utc) + timedelta(days=30)))
+
+
+@app.get("/agent/inbox")
+def inbox() -> list[dict]:
+    return DEMO_BILLS
+
+
+@app.post("/proposals", response_model=Proposal, status_code=201)
+def propose(body: ProposalIn) -> Proposal:
+    try:
+        return agent.propose(body)
+    except KeyError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.get("/proposals", response_model=list[Proposal])
+def proposals() -> list[Proposal]:
+    return agent.history()
+
+
+@app.post("/proposals/{pid}/decision", response_model=Proposal)
+def human_decision(pid: str, approval: HumanApproval) -> Proposal:
+    """Aprobación HUMANA. No se expone por MCP: el agente no puede aprobarse a sí mismo."""
+    if pid not in agent.proposals:
+        raise HTTPException(404, "Propuesta no encontrada")
+    try:
+        return agent.decide(pid, approval)
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/proposals/{pid}/execute", response_model=Proposal)
+def execute(pid: str) -> Proposal:
+    if pid not in agent.proposals:
+        raise HTTPException(404, "Propuesta no encontrada")
+    try:
+        return agent.execute(pid)
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+@app.post("/card/freeze")
+def freeze(actor: str = "human:cliente-001") -> dict:
+    return agent.freeze_card(actor)
