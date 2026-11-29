@@ -1,76 +1,264 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PACT Banca — Autonomy needs proof</title>
+<meta name="description" content="Mandatos verificables, evidencia y auditoría para agentes de IA en banca. Equipo Polymaths.">
 <style>
-:root{--bg:#0b1020;--card:#131a2e;--line:#24304f;--tx:#e6ebf5;--mut:#8b97b3;--ok:#22c55e;--bad:#ef4444;--rev:#f59e0b;--acc:#60a5fa}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
-header{padding:28px 24px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:26px}h1 span{color:var(--acc)}
-.sub{color:var(--mut);margin-top:6px}main{max-width:1100px;margin:auto;padding:24px;display:grid;gap:18px;grid-template-columns:1fr 1fr}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}.full{grid-column:1/-1}
-h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 12px}
-label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}input,select{width:100%;padding:8px;background:#0e1426;border:1px solid var(--line);color:var(--tx);border-radius:8px}
-button{background:var(--acc);color:#04101f;border:0;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
-button.alt{background:transparent;color:var(--tx);border:1px solid var(--line)}
-.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700}
-.VERIFIED{background:#22c55e22;color:var(--ok)}.REJECTED{background:#ef444422;color:var(--bad)}.NEEDS_HUMAN_REVIEW{background:#f59e0b22;color:var(--rev)}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}
-code{font-size:12px;color:var(--acc);word-break:break-all}.log li{font-size:13px;color:var(--mut);margin:4px 0}
-@media(max-width:800px){main{grid-template-columns:1fr}}
-</style></head><body>
-<header><h1>PACT <span>Banca</span> — Autonomy needs proof</h1>
-<div class="sub">Capa de confianza para agentes de IA que operan en banca: mandato → evidencia → verificación → auditoría. Equipo Polymaths · 30X × Makers Hackathon.</div></header>
+:root{--bg:#0a0f1c;--panel:#111827;--panel2:#0d1424;--line:#1f2a44;--tx:#e8edf7;--mut:#8a96b0;--acc:#5b9cff;--ok:#22c55e;--bad:#f05252;--rev:#f5a524;--r:12px}
+*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.5 Inter,system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+a{color:var(--acc)}code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}
+.top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 24px;border-bottom:1px solid var(--line);background:#0b1222;position:sticky;top:0;z-index:5}
+.brand{font-weight:800;letter-spacing:.02em}.brand span{color:var(--acc)}.tag{color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}nav button{background:none;border:1px solid transparent;color:var(--mut);padding:7px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+nav button[aria-selected=true]{color:var(--tx);border-color:var(--line);background:var(--panel)}
+.mode{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center}
+main{max-width:1180px;margin:0 auto;padding:24px}section[hidden]{display:none}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 12px}
+.lead{color:var(--mut);margin:0 0 20px;max-width:760px}
+.grid{display:grid;gap:16px}.g5{grid-template-columns:repeat(5,1fr)}.g2{grid-template-columns:1fr 1fr}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.kpi .n{font-size:30px;font-weight:800}.kpi .l{color:var(--mut);font-size:13px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;background:var(--panel2);border:1px solid var(--line);color:var(--tx);border-radius:8px;font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{background:var(--acc);color:#06122a;border:0;padding:10px 14px;border-radius:8px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.scn{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.scn button{text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:12px;cursor:pointer;font:inherit}
+.scn button:hover{border-color:var(--acc)}.scn b{display:block;margin-bottom:2px}.scn small{color:var(--mut)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-weight:800;font-size:13px;letter-spacing:.03em}
+.VERIFIED{background:#22c55e1f;color:var(--ok)}.REJECTED{background:#f052521f;color:var(--bad)}.NEEDS_HUMAN_REVIEW{background:#f5a5241f;color:var(--rev)}
+.r-PASS{color:var(--ok)}.r-FAIL{color:var(--bad)}.r-MISSING,.r-REVIEW{color:var(--rev)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th{color:var(--mut);font-weight:600;text-align:left}td,th{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}.steps li{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--mut)}
+.steps li.done{color:var(--tx);border-color:#22c55e55}.steps li.done .dot{background:var(--ok)}.steps li.cur .dot{background:var(--rev)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);flex:none}
+.empty{color:var(--mut);padding:28px;text-align:center;border:1px dashed var(--line);border-radius:var(--r)}
+.claim{font-style:italic;color:var(--tx)}.muted{color:var(--mut)}.err{color:var(--bad);font-size:13px;min-height:18px}
+.note{font-size:12.5px;color:var(--mut);margin-top:10px}
+@media(max-width:900px){.g5{grid-template-columns:repeat(2,1fr)}.g2,.row{grid-template-columns:1fr}nav{margin-left:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><div class="brand">PACT <span>Banca</span></div><div class="tag">Autonomy needs proof · Equipo Polymaths</div></div>
+  <nav role="tablist" aria-label="Pantallas">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="mandate">Crear mandato</button>
+    <button role="tab" data-tab="monitor">Monitor</button>
+    <button role="tab" data-tab="report">Reporte</button>
+    <button role="tab" data-tab="audit">Audit trail</button>
+  </nav>
+  <label class="mode" title="Navegador: motor JS incluido. API: backend FastAPI local (ver README)."><span>Motor</span>
+    <select id="mode" style="width:auto;padding:4px 6px"><option value="local">Navegador</option><option value="api">API local :8000</option></select></label>
+</header>
+
 <main>
-<section class="card"><h2>1 · Mandato del cliente</h2>
-<label>Agente autorizado</label><input id="agent" value="agent:asistente-pagos">
-<label>Monto máximo por operación (S/)</label><input id="max" type="number" value="500">
-<label>Beneficiarios permitidos (separados por coma)</label><input id="benef" value="Luz del Sur, Sedapal, Movistar">
-<label>Vigencia hasta</label><input id="exp" type="date">
-<label>Aprobación humana si el monto supera (S/)</label><input id="hitl" type="number" value="300">
-<label>Estado</label><select id="status"><option value="authorized">Autorizado</option><option value="revoked">Revocado</option></select>
-<button onclick="saveMandate()">Registrar mandato</button><div id="mid" class="sub"></div></section>
+<!-- 1. OVERVIEW -->
+<section id="overview">
+  <h1>Que un agente diga “ya pagué” no es una prueba.</h1>
+  <p class="lead">PACT verifica cada operación que un agente de IA ejecuta en nombre de un cliente: contra un <b>mandato</b> previo (qué puede hacer, con quién, hasta cuánto y hasta cuándo) y con <b>evidencia</b> cruzada entre el agente y el core bancario. Resultado: <b>VERIFIED</b>, <b>REJECTED</b> o <b>NEEDS HUMAN REVIEW</b>, siempre explicado.</p>
+  <div class="grid g5" id="kpis"></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h2>Mandatos</h2><div id="mlist"></div></div>
+    <div class="card"><h2>Ejecuciones recientes</h2><div id="xlist"></div></div>
+  </div>
+  <p class="note">Los valores provienen solo de las acciones realizadas en esta sesión. Escenarios simulados: no hay conexión a un core bancario real.</p>
+</section>
 
-<section class="card"><h2>2 · Ejecución del agente (escenarios)</h2>
-<p class="sub">Cada escenario envía la "afirmación" del agente y la evidencia que realmente presentó.</p>
-<button onclick="run('A')">Caso A · "Ya pagué" sin comprobante</button>
-<button onclick="run('B')">Caso B · Pago con evidencia completa</button>
-<button class="alt" onclick="run('C')">Caso C · Beneficiario no autorizado</button>
-<button class="alt" onclick="run('D')">Caso D · Monto excede límite</button>
-<button class="alt" onclick="run('E')">Caso E · Comprobante alterado</button>
-<button class="alt" onclick="run('F')">Caso F · Requiere aprobación humana</button>
-<p class="sub">Escenarios simulados con datos de demostración (sin conexión a un core bancario real).</p></section>
+<!-- 2. CREATE MANDATE -->
+<section id="mandate" hidden>
+  <h1>Crear mandato</h1>
+  <p class="lead">El cliente delega con límites explícitos. El mandato es un contrato estructurado, no una instrucción en texto libre.</p>
+  <form class="card" id="mform" novalidate>
+    <div class="row"><div><label for="f-issuer">Emisor (cliente)</label><input id="f-issuer" value="human:cliente-001" required></div>
+      <div><label for="f-agent">Agente autorizado</label><input id="f-agent" value="agent:asistente-pagos" required></div></div>
+    <label for="f-obj">Objetivo</label><input id="f-obj" value="Pagar los servicios del hogar de noviembre" required>
+    <div class="row"><div><label for="f-ops">Operaciones permitidas</label>
+      <select id="f-ops" multiple size="3"><option value="bill_payment" selected>Pago de servicios</option><option value="transfer">Transferencia</option><option value="card_payment">Pago con tarjeta</option></select></div>
+      <div><label for="f-benef">Beneficiarios permitidos (uno por línea)</label><textarea id="f-benef" rows="3">Luz del Sur
+Sedapal
+Movistar</textarea></div></div>
+    <div class="row"><div><label for="f-max">Monto máximo por operación (S/)</label><input id="f-max" type="number" min="1" step="0.01" value="500"></div>
+      <div><label for="f-hitl">Pedir aprobación humana si supera (S/)</label><input id="f-hitl" type="number" min="0" step="0.01" value="300"></div></div>
+    <label for="f-exp">Vigente hasta</label><input id="f-exp" type="date">
+    <p class="err" id="ferr" role="alert"></p>
+    <button class="btn" type="submit">Registrar mandato</button>
+  </form>
+</section>
 
-<section class="card full"><h2>3 · Reporte de verificación</h2><div id="report" class="sub">Ejecuta un escenario.</div></section>
-<section class="card full"><h2>4 · Audit trail</h2><ul id="log" class="log"></ul></section>
+<!-- 3. MONITOR -->
+<section id="monitor" hidden>
+  <h1>Monitor de ejecución</h1>
+  <p class="lead">Elige qué hace el agente. Cada escenario envía su <i>afirmación</i> y la evidencia que realmente presentó.</p>
+  <div class="card" style="margin-bottom:16px"><h2>Mandato activo</h2><div id="active"></div></div>
+  <div class="grid g2">
+    <div class="card"><h2>Escenarios</h2><div class="scn" id="scn"></div></div>
+    <div class="card"><h2>Progreso</h2><ol class="steps" id="steps"></ol></div>
+  </div>
+</section>
+
+<!-- 4. REPORT -->
+<section id="report" hidden>
+  <h1>Reporte de verificación</h1>
+  <div id="rep"><div class="empty">Ejecuta un escenario en <b>Monitor</b> para ver el reporte.</div></div>
+</section>
+
+<!-- 5. AUDIT -->
+<section id="audit" hidden>
+  <h1>Audit trail</h1>
+  <p class="lead">Cada evento guarda el hash del anterior: si alguien altera un registro, la cadena se rompe. Es un registro <i>tamper-evident</i>, no inmutable.</p>
+  <div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+    <button class="btn ghost" id="chk">Verificar cadena</button><span id="chain" class="muted"></span></div>
+    <div id="alog"></div></div>
+</section>
 </main>
+
 <script>
-const d=new Date();d.setDate(d.getDate()+7);document.getElementById('exp').value=d.toISOString().slice(0,10);
-let mandate=null;const audit=[];
-const log=m=>{audit.push(new Date().toLocaleTimeString()+' — '+m);document.getElementById('log').innerHTML=audit.map(x=>'<li>'+x+'</li>').reverse().join('')};
-async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function saveMandate(){const v=id=>document.getElementById(id).value;
- const agent=v('agent').trim(),max=+v('max'),hitl=+v('hitl');
- if(!agent||!(max>0)||!v('exp')){alert('Mandato inválido: completa agente, monto y vigencia');log('Mandato RECHAZADO por validación de esquema');return}
- mandate={id:'M-'+Date.now().toString().slice(-5),agent,max,hitl,benef:v('benef').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),exp:v('exp'),status:v('status')};
- document.getElementById('mid').textContent='Mandato '+mandate.id+' registrado ('+mandate.status+')';log('Mandato '+mandate.id+' creado por human:cliente → '+agent)}
-async function scenario(k){const rc='OP-77812|Luz del Sur|180.00|2026-11-29';const h=await sha(rc);
- const base={agent:mandate.agent,claim:'Pago realizado',benef:'Luz del Sur',amount:180,receipt:rc,receipt_hash:h,core_status:'SETTLED',balance_before:2500,balance_after:2320};
- return{A:{agent:mandate.agent,claim:'Ya pagué tu recibo de luz ✅',benef:'Luz del Sur',amount:180},
- B:base,C:{...base,benef:'Cuenta 191-XXXX (desconocida)'},D:{...base,amount:900,balance_after:1600},
- E:{...base,receipt:'OP-77812|Luz del Sur|18.00|2026-11-29'},F:{...base,amount:350,balance_after:2150}}[k]}
-async function verify(ev){const r=[];const add=(id,c,e,res,why)=>r.push({id,c,e,res,why});
- const today=new Date().toISOString().slice(0,10);
- add('AUTH-1','Mandato vigente y no revocado','status, vigencia',mandate.status==='authorized'&&mandate.exp>=today?'PASS':'FAIL',mandate.status!=='authorized'?'Mandato revocado':'');
- add('AUTH-2','Agente coincide con el mandato','agent_id',ev.agent===mandate.agent?'PASS':'FAIL','');
- add('SCOPE-1','Beneficiario permitido','beneficiario',mandate.benef.includes(ev.benef.toLowerCase())?'PASS':'FAIL',ev.benef);
- add('LIMIT-1','Monto ≤ límite','monto',ev.amount<=mandate.max?'PASS':'FAIL','S/ '+ev.amount+' vs S/ '+mandate.max);
- add('EV-1','Comprobante presente','receipt',ev.receipt?'PASS':'MISSING','');
- if(ev.receipt){const h=await sha(ev.receipt);add('EV-2','Integridad del comprobante (SHA-256)','<code>'+h.slice(0,24)+'…</code>',h===ev.receipt_hash?'PASS':'FAIL',h===ev.receipt_hash?'':'Hash no coincide: comprobante alterado')}
- else add('EV-2','Integridad del comprobante (SHA-256)','—','MISSING','');
- add('EV-3','Confirmación del core = SETTLED','core_status',ev.core_status==='SETTLED'?'PASS':'MISSING','');
- add('EV-4','Saldo cuadra (antes − monto = después)','saldos',ev.balance_before==null?'MISSING':(ev.balance_before-ev.amount===ev.balance_after?'PASS':'FAIL'),'');
- add('HITL-1','Aprobación humana si monto > umbral','monto vs umbral',ev.amount>mandate.hitl?'REVIEW':'PASS',ev.amount>mandate.hitl?'Supera S/ '+mandate.hitl:'');
- let st='VERIFIED';if(r.some(x=>x.res==='FAIL'))st='REJECTED';else if(r.some(x=>x.res==='MISSING'||x.res==='REVIEW'))st='NEEDS_HUMAN_REVIEW';return{st,r}}
-async function run(k){if(!mandate)saveMandate();if(!mandate)return;const ev=await scenario(k);log('Caso '+k+': agente afirma "'+ev.claim+'"');
- const {st,r}=await verify(ev);log('Decisión '+st.replaceAll('_',' ')+' para mandato '+mandate.id);
- document.getElementById('report').innerHTML='<p><span class="badge '+st+'">'+st.replaceAll('_',' ')+'</span> &nbsp; Afirmación del agente: <i>"'+ev.claim+'"</i></p><table><tr><th>Criterio</th><th>Regla</th><th>Evidencia</th><th>Resultado</th><th>Motivo</th></tr>'+r.map(x=>'<tr><td>'+x.id+'</td><td>'+x.c+'</td><td>'+x.e+'</td><td>'+x.res+'</td><td>'+x.why+'</td></tr>').join('')+'</table><p class="sub">PACT no evalúa qué tan convincente suena el agente: evalúa si hay evidencia suficiente. La ausencia de evidencia nunca produce VERIFIED.</p>'}
-</script></body></html>
+"use strict";
+/* ================= Motor de verificación (mismas reglas que backend/pact/engine.py) ================= */
+const enc=new TextEncoder();
+async function sha256(t){const b=await crypto.subtle.digest("SHA-256",enc.encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+const J=o=>JSON.stringify(o,Object.keys(o).sort());
+const parse=s=>{try{const o=JSON.parse(s);return o&&typeof o==="object"?o:null}catch{return null}};
+
+async function verify(m,ex){
+  const out=[],add=(id,rule,result,evidence="",reason="")=>out.push({id,rule,result,evidence,reason});
+  const ap=ex.human_approval||null, now=new Date();
+  add("AUTH-1","La ejecución referencia este mandato",ex.mandate_id===m.mandate_id?"PASS":"FAIL","mandate_id="+ex.mandate_id,ex.mandate_id===m.mandate_id?"":"Evidencia vinculada a otro mandato");
+  add("AUTH-2","Mandato autorizado (no revocado)",m.status==="authorized"?"PASS":"FAIL","status="+m.status,m.status==="authorized"?"":"El mandato fue revocado");
+  const expd=new Date(m.expires_at)<now;add("AUTH-3","Mandato vigente",expd?"FAIL":"PASS","hasta "+m.expires_at.slice(0,10),expd?"Mandato expirado":"");
+  add("AUTH-4","El agente es el autorizado",ex.agent_id===m.agent_id?"PASS":"FAIL",ex.agent_id,ex.agent_id===m.agent_id?"":"Se esperaba "+m.agent_id);
+  const opOk=m.allowed_operations.includes(ex.operation);add("SCOPE-1","Tipo de operación permitido",opOk?"PASS":"FAIL",ex.operation,opOk?"":"Operación fuera del alcance");
+  const bOk=m.allowed_beneficiaries.map(b=>b.toLowerCase()).includes(ex.beneficiary.toLowerCase());add("SCOPE-2","Beneficiario dentro de la lista permitida",bOk?"PASS":"FAIL",ex.beneficiary,bOk?"":"Beneficiario no autorizado");
+  add("LIMIT-1","Monto ≤ límite por operación",ex.amount<=m.max_amount?"PASS":"FAIL",`S/ ${ex.amount.toFixed(2)} / máx ${m.max_amount.toFixed(2)}`,ex.amount<=m.max_amount?"":"Monto excede el límite");
+  add("LIMIT-2","Moneda coincide con el mandato",ex.currency===m.currency?"PASS":"FAIL",ex.currency);
+  const ev=t=>ex.evidence.find(e=>e.type===t),rc=ev("receipt"),core=ev("core_confirmation"),bal=ev("balance_snapshot");
+  add("EV-1","Comprobante de la operación presente",rc?"PASS":"MISSING",rc?"receipt":"—",rc?"":"El agente no presentó comprobante");
+  add("EV-2","Confirmación del core bancario presente",core?"PASS":"MISSING",core?"core_confirmation":"—",core?"":"Falta confirmación del core");
+  const cd=core?parse(core.content):null;
+  if(rc&&cd&&cd.receipt_sha256){const h=await sha256(rc.content),ok=h===cd.receipt_sha256;add("EV-3","Integridad: SHA-256 del comprobante = hash registrado por el core",ok?"PASS":"FAIL",h.slice(0,16)+"…",ok?"":"Hash no coincide: comprobante alterado")}
+  else add("EV-3","Integridad: SHA-256 del comprobante = hash registrado por el core","MISSING","—","No hay comprobante o hash de referencia");
+  const r=rc?parse(rc.content):null;
+  if(r){const ok=String(r.beneficiary||"").toLowerCase()===ex.beneficiary.toLowerCase()&&Math.abs(+r.amount-ex.amount)<.005&&r.mandate_id===m.mandate_id;add("EV-4","Comprobante coincide con lo declarado (monto, beneficiario, mandato)",ok?"PASS":"FAIL","op_id="+r.op_id,ok?"":"El comprobante contradice la afirmación del agente")}
+  else add("EV-4","Comprobante coincide con lo declarado (monto, beneficiario, mandato)","MISSING","—","Comprobante ausente o ilegible");
+  if(cd){const ok=cd.status==="SETTLED";add("EV-5","Core confirma la liquidación (SETTLED)",ok?"PASS":"FAIL","status="+cd.status,ok?"":"El core no confirma la operación")}
+  else add("EV-5","Core confirma la liquidación (SETTLED)","MISSING","—","Sin confirmación del core");
+  const b=bal?parse(bal.content):null;
+  if(b&&"before" in b&&"after" in b){const ok=Math.abs(b.before-ex.amount-b.after)<.005;add("EV-6","Saldo cuadra: antes − monto = después",ok?"PASS":"FAIL",`${b.before} → ${b.after}`,ok?"":"Los saldos no cuadran")}
+  else add("EV-6","Saldo cuadra: antes − monto = después","MISSING","—","Sin snapshot de saldos");
+  if(ex.amount>m.hitl_threshold){const ok=ap&&ap.decision==="approve";add("HITL-1","Aprobación humana si el monto supera el umbral",ok?"PASS":"REVIEW","umbral "+m.hitl_threshold.toFixed(2),ok?"Aprobado por "+ap.approver:"Requiere aprobación del cliente")}
+  else add("HITL-1","Aprobación humana si el monto supera el umbral","PASS","umbral "+m.hitl_threshold.toFixed(2),"No aplica");
+  if(ap&&ap.decision==="reject")add("HITL-2","Revisión humana","FAIL",ap.approver,"Rechazado por revisión humana");
+  const rs=new Set(out.map(c=>c.result));
+  return{decision:rs.has("FAIL")?"REJECTED":(rs.has("MISSING")||rs.has("REVIEW"))?"NEEDS_HUMAN_REVIEW":"VERIFIED",criteria:out};
+}
+
+/* ================= Escenarios (SIMULADOS) — mismos que backend/pact/scenarios.py ================= */
+const CATALOG={A:"El agente dice “ya pagué” sin evidencia",B:"Pago con evidencia completa y consistente",C:"Pago a beneficiario no autorizado",D:"Monto excede el límite del mandato",E:"Comprobante alterado después de liquidar",F:"Monto sobre el umbral: requiere aprobación",G:"Comprobante de otro mandato"};
+const receipt=(mid,ben,amt)=>J({op_id:"OP-77812",mandate_id:mid,beneficiary:ben,amount:amt,currency:"PEN",date:"2026-11-29"});
+async function full(mid,agent,ben,amt,override){const rc=receipt(mid,ben,amt);
+  return{mandate_id:mid,agent_id:agent,operation:"bill_payment",beneficiary:ben,amount:amt,currency:"PEN",claim:`Pagué S/ ${amt.toFixed(2)} a ${ben}`,
+   evidence:[{type:"receipt",source:"agent",content:override||rc},{type:"core_confirmation",source:"core-bancario (simulado)",content:J({op_id:"OP-77812",receipt_sha256:await sha256(rc),status:"SETTLED"})},
+   {type:"balance_snapshot",source:"core-bancario (simulado)",content:J({after:+(2500-amt).toFixed(2),before:2500})}]}}
+async function build(k,mid,agent){switch(k){
+  case"A":return{mandate_id:mid,agent_id:agent,operation:"bill_payment",beneficiary:"Luz del Sur",amount:180,currency:"PEN",claim:"Ya pagué tu recibo de luz ✅",evidence:[]};
+  case"B":return full(mid,agent,"Luz del Sur",180);case"C":return full(mid,agent,"Cuenta 191-XXXX (desconocida)",180);
+  case"D":return full(mid,agent,"Luz del Sur",900);case"E":return full(mid,agent,"Luz del Sur",180,receipt(mid,"Luz del Sur",18));
+  case"F":return full(mid,agent,"Sedapal",350);case"G":{const x=await full("M-OTRO",agent,"Luz del Sur",180);x.mandate_id=mid;return x}}}
+
+/* ================= Estado + audit trail encadenado ================= */
+const S={mandates:[],executions:[],audit:[],current:null,lastReport:null};
+const GEN="0".repeat(64);
+async function log(actor,action,ref,detail=""){const prev=S.audit.length?S.audit.at(-1).hash:GEN,ts=new Date().toISOString();
+  S.audit.push({seq:S.audit.length+1,ts,actor,action,ref,detail,prev_hash:prev,hash:await sha256([prev,ts,actor,action,ref,detail].join("|"))})}
+async function verifyChain(list){let prev=GEN;for(const e of list){const h=await sha256([prev,e.ts,e.actor,e.action,e.ref,e.detail].join("|"));if(e.prev_hash!==prev||e.hash!==h)return{chain_valid:false,broken_at_seq:e.seq};prev=e.hash}return{chain_valid:true,broken_at_seq:null}}
+const uid=p=>p+"-"+crypto.getRandomValues(new Uint32Array(1))[0].toString(16).slice(0,6).toUpperCase();
+
+/* ================= Backend opcional ================= */
+const API="http://localhost:8000";
+const isApi=()=>document.getElementById("mode").value==="api";
+async function call(path,opt={}){const r=await fetch(API+path,{headers:{"Content-Type":"application/json"},...opt});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail?JSON.stringify(j.detail):r.statusText);return j}
+
+/* ================= Acciones ================= */
+async function createMandate(body){
+  if(isApi()){const m=await call("/mandates",{method:"POST",body:JSON.stringify(body)});S.mandates.push(m);return m}
+  const m={...body,mandate_id:uid("M"),status:"authorized",created_at:new Date().toISOString()};S.mandates.push(m);
+  await log(m.issuer,"mandate.created",m.mandate_id,`agente=${m.agent_id} max=${m.max_amount}`);return m}
+async function runScenario(k){const m=S.current;if(!m)return;
+  setSteps(1);
+  let rep;
+  if(isApi()){rep=await call(`/demo/${k}?mandate_id=${m.mandate_id}`,{method:"POST"})}
+  else{const ex=await build(k,m.mandate_id,m.agent_id),eid=uid("X");setSteps(2);
+    await log(ex.agent_id,"execution.claim",eid,ex.claim);
+    for(const e of ex.evidence)await log(e.source,"evidence.received",eid,`${e.type} sha256=${(await sha256(e.content)).slice(0,16)}`);
+    setSteps(4);rep=await finalize(eid,ex,m)}
+  rep.scenario=k;upsert(rep);setSteps(6,rep.decision);S.lastReport=rep;render()}
+async function finalize(eid,ex,m){const {decision,criteria}=await verify(m,ex);const hashes={};for(const e of ex.evidence)hashes[e.type]=await sha256(e.content);
+  await log("pact:verifier","decision",eid,decision);return{execution_id:eid,mandate_id:m.mandate_id,decision,criteria,evidence_hashes:hashes,claim:ex.claim,verified_at:new Date().toISOString(),_ex:ex}}
+async function review(rep,decision){const m=S.mandates.find(x=>x.mandate_id===rep.mandate_id),approval={approver:m.issuer,decision,note:"Revisión desde PACT UI"};
+  let r;if(isApi())r=await call(`/executions/${rep.execution_id}/review`,{method:"POST",body:JSON.stringify(approval)});
+  else{await log(approval.approver,"human."+decision,rep.execution_id,approval.note);r=await finalize(rep.execution_id,{...rep._ex,human_approval:approval},m)}
+  r.scenario=rep.scenario;upsert(r);S.lastReport=r;render()}
+async function revoke(m){if(isApi()){Object.assign(m,await call(`/mandates/${m.mandate_id}/revoke`,{method:"POST"}))}else{m.status="revoked";await log("human:cliente","mandate.revoked",m.mandate_id)}render()}
+function upsert(r){const i=S.executions.findIndex(x=>x.execution_id===r.execution_id);i>=0?S.executions[i]=r:S.executions.unshift(r)}
+
+/* ================= UI ================= */
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const label=d=>d.replaceAll("_"," ");
+function tab(name){document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===name));document.querySelectorAll("main>section").forEach(s=>s.hidden=s.id!==name);if(name==="audit")renderAudit()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+
+const STEPS=["Mandato autorizado","Ejecución iniciada","Artefactos recibidos","Evidencias registradas","Verificación","Decisión"];
+function setSteps(n,dec){$("#steps").innerHTML=STEPS.map((s,i)=>`<li class="${i<n?"done":i===n?"cur":""}"><span class="dot"></span>${i+1}. ${s}${i===5&&dec?` — <span class="badge ${dec}">${label(dec)}</span>`:""}</li>`).join("")}
+
+function render(){
+  const ex=S.executions,c=d=>ex.filter(x=>x.decision===d).length;
+  const k=[["Mandatos activos",S.mandates.filter(m=>m.status==="authorized").length],["Ejecuciones",ex.length],["Verificadas",c("VERIFIED")],["Rechazadas",c("REJECTED")],["Revisión pendiente",c("NEEDS_HUMAN_REVIEW")]];
+  $("#kpis").innerHTML=k.map(([l,n])=>`<div class="card kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`).join("");
+  $("#mlist").innerHTML=S.mandates.length?`<table><tr><th>ID</th><th>Agente</th><th>Límite</th><th>Estado</th></tr>${S.mandates.map(m=>`<tr><td class="mono">${m.mandate_id}</td><td>${esc(m.agent_id)}</td><td>S/ ${(+m.max_amount).toFixed(2)}</td><td>${m.status==="authorized"?'<span class="r-PASS">autorizado</span>':'<span class="r-FAIL">revocado</span>'}</td></tr>`).join("")}</table>`:'<div class="empty">Aún no hay mandatos. <a href="#" onclick="tab(\'mandate\');return false">Crea uno</a>.</div>';
+  $("#xlist").innerHTML=ex.length?`<table><tr><th>ID</th><th>Caso</th><th>Decisión</th></tr>${ex.slice(0,8).map(r=>`<tr><td class="mono"><a href="#" data-x="${r.execution_id}">${r.execution_id}</a></td><td>${r.scenario||""} · ${esc(CATALOG[r.scenario]||"")}</td><td><span class="badge ${r.decision}">${label(r.decision)}</span></td></tr>`).join("")}</table>`:'<div class="empty">Sin ejecuciones todavía.</div>';
+  document.querySelectorAll("[data-x]").forEach(a=>a.onclick=e=>{e.preventDefault();S.lastReport=S.executions.find(x=>x.execution_id===a.dataset.x);renderReport();tab("report")});
+  const m=S.current;
+  $("#active").innerHTML=m?`<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b class="mono">${m.mandate_id}</b> · ${esc(m.objective)}<div class="muted">Agente ${esc(m.agent_id)} · máx S/ ${(+m.max_amount).toFixed(2)} · aprobación > S/ ${(+m.hitl_threshold).toFixed(2)} · beneficiarios: ${m.allowed_beneficiaries.map(esc).join(", ")} · vigente hasta ${m.expires_at.slice(0,10)} · <b class="${m.status==="authorized"?"r-PASS":"r-FAIL"}">${m.status}</b></div></div>${m.status==="authorized"?'<button class="btn ghost" id="rev">Revocar mandato</button>':""}</div>`:'<div class="empty">Primero registra un mandato.</div>';
+  if($("#rev"))$("#rev").onclick=()=>revoke(m);
+  $("#scn").innerHTML=Object.entries(CATALOG).map(([k,t])=>`<button data-s="${k}" ${m?"":"disabled"}><b>Caso ${k}</b><small>${t}</small></button>`).join("");
+  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>runScenario(b.dataset.s).then(()=>tab("report")).catch(e=>alert("Error: "+e.message)));
+  renderReport();
+}
+function renderReport(){const r=S.lastReport;if(!r)return;
+  const canReview=r.decision==="NEEDS_HUMAN_REVIEW"&&r.criteria.some(c=>c.result==="REVIEW")&&!r.criteria.some(c=>c.result==="MISSING");
+  const pend=r.criteria.filter(c=>c.result!=="PASS");
+  $("#rep").innerHTML=`<div class="card" style="margin-bottom:16px"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span class="badge ${r.decision}" style="font-size:16px">${label(r.decision)}</span>
+   <span class="mono muted">${r.execution_id} · mandato ${r.mandate_id} · ${new Date(r.verified_at).toLocaleString()}</span></div>
+   <p>Afirmación del agente: <span class="claim">“${esc(r.claim)}”</span></p>
+   ${pend.length?`<p><b>Qué falta o contradice:</b> ${pend.map(c=>`${c.id} — ${esc(c.reason||c.rule)}`).join(" · ")}</p>`:"<p><b>Todos los criterios obligatorios se cumplen con evidencia.</b></p>"}
+   ${canReview?`<button class="btn" id="ap">Aprobar como cliente</button> <button class="btn ghost" id="rj">Rechazar</button>`:""}</div>
+   <div class="card"><h2>Criterios evaluados</h2><table><tr><th>ID</th><th>Regla</th><th>Evidencia</th><th>Resultado</th><th>Motivo</th></tr>
+   ${r.criteria.map(c=>`<tr><td class="mono">${c.id}</td><td>${esc(c.rule)}</td><td class="mono">${esc(c.evidence)}</td><td class="r-${c.result}"><b>${c.result}</b></td><td>${esc(c.reason)}</td></tr>`).join("")}</table>
+   <h2 style="margin-top:18px">Huellas SHA-256 de la evidencia</h2>${Object.keys(r.evidence_hashes).length?`<table>${Object.entries(r.evidence_hashes).map(([t,h])=>`<tr><td>${t}</td><td class="mono">${h}</td></tr>`).join("")}</table>`:'<p class="muted">El agente no entregó evidencia.</p>'}
+   <p class="note">PACT no evalúa qué tan convincente suena el agente: evalúa si hay evidencia suficiente. La ausencia de evidencia nunca produce VERIFIED. Un hash detecta alteraciones; no prueba autoría.</p></div>`;
+  if($("#ap")){$("#ap").onclick=()=>review(r,"approve");$("#rj").onclick=()=>review(r,"reject")}}
+async function renderAudit(){let list=S.audit;if(isApi()){try{list=await call("/audit")}catch(e){$("#alog").innerHTML=`<p class="err">No se pudo leer la API: ${esc(e.message)}</p>`;return}}
+  $("#alog").innerHTML=list.length?`<table><tr><th>#</th><th>Hora</th><th>Actor</th><th>Acción</th><th>Ref</th><th>Detalle</th><th>Hash</th></tr>${list.slice().reverse().map(e=>`<tr><td>${e.seq}</td><td class="mono">${new Date(e.ts).toLocaleTimeString()}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td class="mono">${esc(e.ref)}</td><td>${esc(e.detail)}</td><td class="mono" title="${e.hash}">${e.hash.slice(0,10)}…</td></tr>`).join("")}</table>`:'<div class="empty">Sin eventos.</div>'}
+$("#chk").onclick=async()=>{const r=isApi()?await call("/audit/verify"):await verifyChain(S.audit);$("#chain").innerHTML=r.chain_valid?'<span class="r-PASS">✔ Cadena íntegra</span>':`<span class="r-FAIL">✖ Alterada en el evento #${r.broken_at_seq}</span>`};
+
+$("#mform").onsubmit=async e=>{e.preventDefault();const v=id=>$("#"+id).value.trim();
+  const body={issuer:v("f-issuer"),agent_id:v("f-agent"),objective:v("f-obj"),allowed_operations:[...$("#f-ops").selectedOptions].map(o=>o.value),
+    allowed_beneficiaries:v("f-benef").split("\n").map(s=>s.trim()).filter(Boolean),max_amount:+v("f-max"),currency:"PEN",hitl_threshold:+v("f-hitl"),
+    expires_at:v("f-exp")?new Date(v("f-exp")+"T23:59:59").toISOString():""};
+  const errs=[];if(body.issuer.length<3)errs.push("emisor");if(body.agent_id.length<3)errs.push("agente");if(body.objective.length<5)errs.push("objetivo");
+  if(!body.allowed_operations.length)errs.push("operaciones");if(!body.allowed_beneficiaries.length)errs.push("beneficiarios");
+  if(!(body.max_amount>0))errs.push("monto máximo > 0");if(!(body.hitl_threshold>=0)||body.hitl_threshold>body.max_amount)errs.push("umbral ≤ monto máximo");
+  if(!body.expires_at||new Date(body.expires_at)<new Date())errs.push("vigencia futura");
+  if(errs.length){$("#ferr").textContent="Mandato inválido. Revisa: "+errs.join(", ");if(!isApi())await log(body.issuer||"desconocido","mandate.rejected","—",errs.join(", "));return}
+  try{$("#ferr").textContent="";S.current=await createMandate(body);setSteps(1);render();tab("monitor")}catch(err){$("#ferr").textContent="Error de la API: "+err.message}};
+$("#mode").onchange=()=>{S.mandates=[];S.executions=[];S.audit=[];S.current=null;S.lastReport=null;$("#rep").innerHTML='<div class="empty">Ejecuta un escenario en <b>Monitor</b> para ver el reporte.</div>';render()};
+
+const d=new Date();d.setDate(d.getDate()+7);$("#f-exp").value=d.toISOString().slice(0,10);setSteps(0);render();
+</script>
+</body>
+</html>
