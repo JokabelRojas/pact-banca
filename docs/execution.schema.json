@@ -1,0 +1,18 @@
+{
+  "$defs": {
+    "Evidence": {"properties": {"type": {"enum": ["receipt", "core_confirmation", "balance_snapshot"], "type": "string"}, "source": {"type": "string"}, "content": {"type": "string"}}, "required": ["type", "source", "content"], "title": "Evidence", "type": "object"}
+  },
+  "properties": {
+    "mandate_id": {"type": "string"},
+    "agent_id": {"type": "string"},
+    "operation": {"enum": ["bill_payment", "transfer", "card_payment"], "type": "string"},
+    "beneficiary": {"type": "string"},
+    "amount": {"exclusiveMinimum": 0, "type": "number"},
+    "currency": {"default": "PEN", "enum": ["PEN", "USD"], "type": "string"},
+    "claim": {"description": "Lo que el agente afirma haber hecho", "minLength": 1, "type": "string"},
+    "evidence": {"default": [], "items": {"$ref": "#/$defs/Evidence"}, "type": "array"}
+  },
+  "required": ["mandate_id", "agent_id", "operation", "beneficiary", "amount", "claim"],
+  "title": "ExecutionIn",
+  "type": "object"
+}
