@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PACT Banca — Autonomy needs proof</title>
+<style>
+:root{--bg:#0b1020;--card:#131a2e;--line:#24304f;--tx:#e6ebf5;--mut:#8b97b3;--ok:#22c55e;--bad:#ef4444;--rev:#f59e0b;--acc:#60a5fa}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--tx)}
+header{padding:28px 24px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:26px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin-top:6px}main{max-width:1100px;margin:auto;padding:24px;display:grid;gap:18px;grid-template-columns:1fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}.full{grid-column:1/-1}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 4px}input,select{width:100%;padding:8px;background:#0e1426;border:1px solid var(--line);color:var(--tx);border-radius:8px}
+button{background:var(--acc);color:#04101f;border:0;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer;margin:6px 6px 0 0}
+button.alt{background:transparent;color:var(--tx);border:1px solid var(--line)}
+.badge{display:inline-block;padding:6px 12px;border-radius:999px;font-weight:700}
+.VERIFIED{background:#22c55e22;color:var(--ok)}.REJECTED{background:#ef444422;color:var(--bad)}.NEEDS_HUMAN_REVIEW{background:#f59e0b22;color:var(--rev)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:7px;text-align:left;vertical-align:top}
+code{font-size:12px;color:var(--acc);word-break:break-all}.log li{font-size:13px;color:var(--mut);margin:4px 0}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>PACT <span>Banca</span> — Autonomy needs proof</h1>
+<div class="sub">Capa de confianza para agentes de IA que operan en banca: mandato → evidencia → verificación → auditoría. Equipo Polymaths · 30X × Makers Hackathon.</div></header>
+<main>
+<section class="card"><h2>1 · Mandato del cliente</h2>
+<label>Agente autorizado</label><input id="agent" value="agent:asistente-pagos">
+<label>Monto máximo por operación (S/)</label><input id="max" type="number" value="500">
+<label>Beneficiarios permitidos (separados por coma)</label><input id="benef" value="Luz del Sur, Sedapal, Movistar">
+<label>Vigencia hasta</label><input id="exp" type="date">
+<label>Aprobación humana si el monto supera (S/)</label><input id="hitl" type="number" value="300">
+<label>Estado</label><select id="status"><option value="authorized">Autorizado</option><option value="revoked">Revocado</option></select>
+<button onclick="saveMandate()">Registrar mandato</button><div id="mid" class="sub"></div></section>
+
+<section class="card"><h2>2 · Ejecución del agente (escenarios)</h2>
+<p class="sub">Cada escenario envía la "afirmación" del agente y la evidencia que realmente presentó.</p>
+<button onclick="run('A')">Caso A · "Ya pagué" sin comprobante</button>
+<button onclick="run('B')">Caso B · Pago con evidencia completa</button>
+<button class="alt" onclick="run('C')">Caso C · Beneficiario no autorizado</button>
+<button class="alt" onclick="run('D')">Caso D · Monto excede límite</button>
+<button class="alt" onclick="run('E')">Caso E · Comprobante alterado</button>
+<button class="alt" onclick="run('F')">Caso F · Requiere aprobación humana</button>
+<p class="sub">Escenarios simulados con datos de demostración (sin conexión a un core bancario real).</p></section>
+
+<section class="card full"><h2>3 · Reporte de verificación</h2><div id="report" class="sub">Ejecuta un escenario.</div></section>
+<section class="card full"><h2>4 · Audit trail</h2><ul id="log" class="log"></ul></section>
+</main>
+<script>
+const d=new Date();d.setDate(d.getDate()+7);document.getElementById('exp').value=d.toISOString().slice(0,10);
+let mandate=null;const audit=[];
+const log=m=>{audit.push(new Date().toLocaleTimeString()+' — '+m);document.getElementById('log').innerHTML=audit.map(x=>'<li>'+x+'</li>').reverse().join('')};
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function saveMandate(){const v=id=>document.getElementById(id).value;
+ const agent=v('agent').trim(),max=+v('max'),hitl=+v('hitl');
+ if(!agent||!(max>0)||!v('exp')){alert('Mandato inválido: completa agente, monto y vigencia');log('Mandato RECHAZADO por validación de esquema');return}
+ mandate={id:'M-'+Date.now().toString().slice(-5),agent,max,hitl,benef:v('benef').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),exp:v('exp'),status:v('status')};
+ document.getElementById('mid').textContent='Mandato '+mandate.id+' registrado ('+mandate.status+')';log('Mandato '+mandate.id+' creado por human:cliente → '+agent)}
+async function scenario(k){const rc='OP-77812|Luz del Sur|180.00|2026-11-29';const h=await sha(rc);
+ const base={agent:mandate.agent,claim:'Pago realizado',benef:'Luz del Sur',amount:180,receipt:rc,receipt_hash:h,core_status:'SETTLED',balance_before:2500,balance_after:2320};
+ return{A:{agent:mandate.agent,claim:'Ya pagué tu recibo de luz ✅',benef:'Luz del Sur',amount:180},
+ B:base,C:{...base,benef:'Cuenta 191-XXXX (desconocida)'},D:{...base,amount:900,balance_after:1600},
+ E:{...base,receipt:'OP-77812|Luz del Sur|18.00|2026-11-29'},F:{...base,amount:350,balance_after:2150}}[k]}
+async function verify(ev){const r=[];const add=(id,c,e,res,why)=>r.push({id,c,e,res,why});
+ const today=new Date().toISOString().slice(0,10);
+ add('AUTH-1','Mandato vigente y no revocado','status, vigencia',mandate.status==='authorized'&&mandate.exp>=today?'PASS':'FAIL',mandate.status!=='authorized'?'Mandato revocado':'');
+ add('AUTH-2','Agente coincide con el mandato','agent_id',ev.agent===mandate.agent?'PASS':'FAIL','');
+ add('SCOPE-1','Beneficiario permitido','beneficiario',mandate.benef.includes(ev.benef.toLowerCase())?'PASS':'FAIL',ev.benef);
+ add('LIMIT-1','Monto ≤ límite','monto',ev.amount<=mandate.max?'PASS':'FAIL','S/ '+ev.amount+' vs S/ '+mandate.max);
+ add('EV-1','Comprobante presente','receipt',ev.receipt?'PASS':'MISSING','');
+ if(ev.receipt){const h=await sha(ev.receipt);add('EV-2','Integridad del comprobante (SHA-256)','<code>'+h.slice(0,24)+'…</code>',h===ev.receipt_hash?'PASS':'FAIL',h===ev.receipt_hash?'':'Hash no coincide: comprobante alterado')}
+ else add('EV-2','Integridad del comprobante (SHA-256)','—','MISSING','');
+ add('EV-3','Confirmación del core = SETTLED','core_status',ev.core_status==='SETTLED'?'PASS':'MISSING','');
+ add('EV-4','Saldo cuadra (antes − monto = después)','saldos',ev.balance_before==null?'MISSING':(ev.balance_before-ev.amount===ev.balance_after?'PASS':'FAIL'),'');
+ add('HITL-1','Aprobación humana si monto > umbral','monto vs umbral',ev.amount>mandate.hitl?'REVIEW':'PASS',ev.amount>mandate.hitl?'Supera S/ '+mandate.hitl:'');
+ let st='VERIFIED';if(r.some(x=>x.res==='FAIL'))st='REJECTED';else if(r.some(x=>x.res==='MISSING'||x.res==='REVIEW'))st='NEEDS_HUMAN_REVIEW';return{st,r}}
+async function run(k){if(!mandate)saveMandate();if(!mandate)return;const ev=await scenario(k);log('Caso '+k+': agente afirma "'+ev.claim+'"');
+ const {st,r}=await verify(ev);log('Decisión '+st.replaceAll('_',' ')+' para mandato '+mandate.id);
+ document.getElementById('report').innerHTML='<p><span class="badge '+st+'">'+st.replaceAll('_',' ')+'</span> &nbsp; Afirmación del agente: <i>"'+ev.claim+'"</i></p><table><tr><th>Criterio</th><th>Regla</th><th>Evidencia</th><th>Resultado</th><th>Motivo</th></tr>'+r.map(x=>'<tr><td>'+x.id+'</td><td>'+x.c+'</td><td>'+x.e+'</td><td>'+x.res+'</td><td>'+x.why+'</td></tr>').join('')+'</table><p class="sub">PACT no evalúa qué tan convincente suena el agente: evalúa si hay evidencia suficiente. La ausencia de evidencia nunca produce VERIFIED.</p>'}
+</script></body></html>
