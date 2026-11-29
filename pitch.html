@@ -15,7 +15,7 @@ blockquote{margin:0;border-left:3px solid #5b9cff;padding:4px 16px;color:#cfd8ea
 
 <div class="card">
   <b>🎥 Video del pitch</b>
-  <p class="sub" style="margin:6px 0 12px">2:26 · Demo narrada de PACT Banca.</p>
+  <p class="sub" style="margin:6px 0 12px">2:26 · Demo narrada (versión inicial del verificador). La demo actual incluye el agente de pagos completo.</p>
   <a class="btn" href="https://drive.google.com/file/d/1_Gq33mgKYPdT1RVNJ554pm33oaQRWOIo/view?usp=sharing" target="_blank" rel="noopener">▶ Ver video del pitch</a>
   <a class="btn g" href="./">Probar la demo</a>
   <a class="btn g" href="https://github.com/JokabelRojas/pact-banca" target="_blank" rel="noopener">Repositorio</a>
@@ -23,40 +23,32 @@ blockquote{margin:0;border-left:3px solid #5b9cff;padding:4px 16px;color:#cfd8ea
 </div>
 
 <h2>El problema</h2>
-<p>Los agentes de IA ya empiezan a mover dinero: pagan recibos, transfieren y gestionan cuentas en nombre del cliente. Pero cuando un agente responde <i>“ya pagué”</i>, ni el banco ni el cliente pueden saber si lo hizo, si respetó los límites o si pagó a quien debía. <b>Una afirmación de cumplimiento no es una prueba de cumplimiento.</b></p>
+<p>Las personas en Latinoamérica manejan su plata entre pesos y dólares digitales, y quieren delegar pagos repetitivos sin perder el control. Pero un agente que mueve dinero sin límites es un riesgo, y que diga <i>“ya pagué”</i> no prueba nada.</p>
 
-<h2>La solución</h2>
+<h2>La solución: un agente de pagos estilo Belo con reglas, aprobación y pruebas</h2>
 <table>
-<tr><td>1 · Mandato</td><td>El cliente delega con límites explícitos: agente, operaciones, beneficiarios, monto máximo, vigencia y umbral de aprobación humana. Se puede revocar.</td></tr>
-<tr><td>2 · Evidencia</td><td>El agente entrega comprobante; el core bancario confirma la liquidación y registra el SHA-256 del comprobante; se toma snapshot de saldos.</td></tr>
-<tr><td>3 · Verificación</td><td>15 reglas deterministas cruzan mandato, afirmación y evidencia → <b>VERIFIED</b>, <b>REJECTED</b> o <b>NEEDS HUMAN REVIEW</b>, con el motivo de cada criterio.</td></tr>
-<tr><td>4 · Auditoría</td><td>Audit trail encadenado por hash: quién autorizó, qué se presentó, quién aprobó y por qué se decidió. Detecta alteraciones.</td></tr>
+<tr><td>1 · Reglas claras</td><td>La persona define beneficiarios, límite por pago, presupuesto del mes, desde qué monto quiere aprobar y si permite convertir USDC a pesos.</td></tr>
+<tr><td>2 · Control humano antes de ejecutar</td><td>El agente <b>propone</b>; PACT revisa las reglas <b>antes</b> de mover dinero. Montos altos o pagos que pasan el presupuesto esperan tu aprobación. El agente no puede aprobarse a sí mismo.</td></tr>
+<tr><td>3 · Transparencia</td><td>Cada movimiento se explica en simple: qué hizo, por qué y con cuánta plata, incluida la conversión de USDC.</td></tr>
+<tr><td>4 · Pruebas</td><td>Después de pagar, PACT compara el comprobante con el registro del banco (SHA-256). Si el agente altera el comprobante, queda <b>REJECTED</b>.</td></tr>
+<tr><td>5 · MCP</td><td>Servidor MCP propio: un LLM como Claude hace de agente con las mismas reglas, sin ninguna herramienta para aprobar.</td></tr>
 </table>
 
-<h2>La demo en 60 segundos</h2>
+<h2>La demo: un mes de cobros</h2>
 <table>
-<tr><td>“Ya pagué” sin comprobante</td><td>NEEDS HUMAN REVIEW — falta evidencia</td></tr>
-<tr><td>Pago con evidencia completa</td><td>VERIFIED</td></tr>
-<tr><td>Beneficiario no autorizado</td><td>REJECTED</td></tr>
-<tr><td>Comprobante alterado (S/ 180 → S/ 18)</td><td>REJECTED — hash no coincide con el core</td></tr>
-<tr><td>S/ 350 sobre umbral de S/ 300</td><td>NEEDS HUMAN REVIEW → el cliente aprueba → VERIFIED</td></tr>
+<tr><td>Luz e internet</td><td>Dentro de las reglas: pagados y verificados</td></tr>
+<tr><td>Alquiler $180.000</td><td>Espera tu aprobación → el agente convierte USDC a pesos → pagado y verificado</td></tr>
+<tr><td>Streaming repetido</td><td>Cobro duplicado: bloqueado</td></tr>
+<tr><td>Gimnasio</td><td>Te pasarías del presupuesto: pide aprobación</td></tr>
+<tr><td>XJ-PAY*SERVICIOS</td><td>Beneficiario desconocido: bloqueado y sugiere congelar la tarjeta</td></tr>
+<tr><td>Prueba de integridad</td><td>Comprobante alterado → REJECTED</td></tr>
 </table>
 
-<h2>Guion del pitch (90 s)</h2>
-<blockquote>
-<p>Los agentes de IA están dejando de responder preguntas para empezar a ejecutar operaciones bancarias. Y aparece una pregunta que hoy nadie responde bien: cuando un agente dice “ya pagué”, ¿cómo sabemos que lo hizo, y que lo hizo dentro de lo que el cliente autorizó?</p>
-<p>PACT convierte cada delegación en un mandato verificable: con quién puede operar el agente, hasta cuánto, hasta cuándo y cuándo debe pedir permiso al cliente. Después cruza la afirmación del agente con evidencia independiente del core bancario —el comprobante, su huella SHA-256 y los saldos— y emite una decisión explicada: verificado, rechazado o revisión humana.</p>
-<p>En nuestra demo, el agente que dice “ya pagué” sin pruebas no pasa. El que paga a un beneficiario desconocido o altera el comprobante es rechazado. Y cuando el monto supera el umbral, el cliente decide. Todo queda en un registro de auditoría que detecta manipulaciones y que el banco puede presentar al regulador.</p>
-<p>La banca agéntica necesita más que capacidad de ejecución. Necesita autoridad, evidencia y responsabilidad. <b>PACT: la autonomía necesita pruebas.</b></p>
-</blockquote>
-
-<h2>Por qué importa a un banco</h2>
+<h2>Por qué Belo podría probarlo pronto</h2>
 <table>
-<tr><td>Riesgo y fraude</td><td>Ningún pago de un agente se acepta sin evidencia; los desvíos se marcan como REJECTED con su motivo, listos para alerta y conciliación.</td></tr>
-<tr><td>Cumplimiento</td><td>Cada decisión es reproducible y explicable: base para reportes a supervisión (SBS) y reclamos de clientes.</td></tr>
-<tr><td>Agnóstico al proveedor</td><td>Funciona con cualquier agente o modelo: verifica el resultado, no confía en el discurso.</td></tr>
+<tr><td>Encima de su MCP/API</td><td>La billetera simulada es un solo módulo: se reemplaza por Belo y lo demás (reglas, aprobación, verificación, explicación, auditoría) queda igual.</td></tr>
+<tr><td>Cualquier LLM</td><td>El control vive en PACT, no en el modelo.</td></tr>
+<tr><td>Cumplimiento</td><td>Cada decisión es reproducible y queda en un audit trail encadenado por hash.</td></tr>
 </table>
-
-<h2>Siguiente paso</h2>
-<p>Conector real a APIs de pago y core bancario, enforcement previo a la ejecución (bloquear, no solo verificar), firmas digitales de evidencia y exportación de auditoría para reguladores.</p>
+<p class="sub">Datos simulados: no usa cuentas reales ni el MCP real de Belo.</p>
 </main></body></html>
