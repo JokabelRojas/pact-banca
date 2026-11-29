@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | 🖥️ Demo | https://jokabelrojas.github.io/pact-banca/ |
-| 🎤 Pitch | https://jokabelrojas.github.io/pact-banca/pitch.html · [▶ video](https://drive.google.com/file/d/1_Gq33mgKYPdT1RVNJ554pm33oaQRWOIo/view?usp=sharing) |
+| 🎤 Pitch | https://jokabelrojas.github.io/pact-banca/pitch.html · [▶ video](https://drive.google.com/file/d/1gGrQSSZxiB4xlC4PyNibelU55mxZ2_Gw/view?usp=drive_link) |
 | 🔌 Servidor MCP | [`backend/pact/mcp_server.py`](backend/pact/mcp_server.py) |
 | 📐 Arquitectura | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 
@@ -112,6 +112,9 @@ docs/                         Arquitectura, esquemas JSON, config de Claude Desk
 
 ## Roadmap
 Conector real al MCP/API de Belo → agente de ahorro con rendimientos → reglas en lenguaje natural ("no gastes más de 250 mil al mes") → notificaciones de aprobación al celular → exportación de auditoría.
+
+## Nota de entrega
+La primera versión (verificador de evidencia) se envió antes del cierre. La versión con el **agente de pagos estilo Belo** y el **servidor MCP** se completó después del cierre porque el equipo esperaba el acceso al MCP de Belo, que no llegó a tiempo. Los organizadores autorizaron mantener estas mejoras.
 
 ## Licencia y herramientas
 MIT. Dependencias: FastAPI, Pydantic, Uvicorn, httpx, pytest y mcp (MIT/BSD).
