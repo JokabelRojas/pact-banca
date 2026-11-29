@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "pact-banca": {
+      "command": "python",
+      "args": ["-m", "pact.mcp_server"],
+      "cwd": "RUTA/A/pact-banca/backend",
+      "env": {
+        "PACT_API_URL": "http://localhost:8000",
+        "PACT_AGENT_ID": "agent:pagos-belo"
+      }
+    }
+  }
+}

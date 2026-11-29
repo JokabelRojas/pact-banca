@@ -1,67 +1,65 @@
-# Arquitectura — PACT Banca
+# Arquitectura de PACT Banca
 
 ```mermaid
 flowchart TD
-  C[Cliente] -->|define límites| MR[Mandate Registry]
-  MR --> AP[Authority & Policy<br/>vigencia · revocación · agente]
-  AP --> AG[Agente de IA<br/>ejecuta el pago]
-  AG -->|afirmación + comprobante| EL[Evidence Ledger<br/>SHA-256]
-  CORE[Core bancario] -->|SETTLED + hash del comprobante + saldos| EL
-  EL --> VE[Verification Engine<br/>15 reglas deterministas]
-  VE -->|todo PASS| V[VERIFIED]
-  VE -->|algún FAIL| R[REJECTED]
-  VE -->|MISSING / REVIEW| H[NEEDS HUMAN REVIEW]
-  H -->|aprueba / rechaza| VE
-  VE --> AT[Audit Trail<br/>encadenado por hash]
+  U[Persona] -->|define reglas| M[Mandato: beneficiarios, límite, presupuesto, umbral, vigencia]
+  LLM[Agente: LLM vía MCP o agente de la demo] -->|proponer_pago| P[Control PREVIO · policy.py]
+  M --> P
+  P -->|ALLOW| X[Ejecutar]
+  P -->|NEEDS_APPROVAL| H[Persona aprueba o rechaza · solo API/UI]
+  H -->|aprueba| X
+  P -->|BLOCK| B[No se mueve dinero + explicación]
+  X --> W[Billetera estilo Belo · SIMULADA · ARS, USDC, conversión, tarjeta]
+  W -->|comprobante + SHA-256 registrado + saldos| V[Verificación POSTERIOR · engine.py]
+  V --> E[Explicación simple · explain.py]
+  V --> A[Audit trail encadenado por hash · store.py]
 ```
 
-## Componentes
+## Dos controles, no uno
+1. **Antes de ejecutar** (`policy.py`): decide si el agente *puede* mover el dinero. Revisa mandato vigente y no revocado, agente autorizado, operación y beneficiario permitidos, cobro duplicado, límite por pago, tarjeta activa, fondos (o conversión USDC→ARS permitida), presupuesto del mes y umbral de aprobación.
+2. **Después de ejecutar** (`engine.py`): comprueba que el agente *realmente* hizo lo que dice. Compara el SHA-256 del comprobante con el hash que registró el core, revisa el estado `SETTLED`, que el saldo cuadre y que la aprobación humana haya quedado registrada.
 
-| Módulo | Archivo | Responsabilidad |
+## El agente no puede aprobarse
+| Acción | Agente (MCP) | Persona (API/UI) |
 |---|---|---|
-| Modelos / contratos | `backend/pact/models.py` | Esquemas Pydantic de mandato, ejecución, evidencia, reporte |
-| Motor de verificación | `backend/pact/engine.py` | Reglas por criterio y decisión final |
-| Persistencia + auditoría | `backend/pact/store.py` | SQLite; audit trail con `prev_hash` → `hash` |
-| API | `backend/pact/api.py` | Endpoints REST (FastAPI, docs en `/docs`) |
-| Escenarios | `backend/pact/scenarios.py` | Casos A–G simulados para la demo |
-| Interfaz | `index.html` | 5 pantallas; motor JS equivalente o modo API |
+| Ver saldos, reglas y cobros | ✅ | ✅ |
+| Proponer pago | ✅ | ✅ |
+| Ejecutar pago `ALLOW` o aprobado | ✅ | ✅ |
+| **Aprobar o rechazar** | ❌ no existe la herramienta | ✅ `POST /proposals/{id}/decision` |
+| Congelar tarjeta (protección) | ✅ | ✅ |
 
-## Por qué la evidencia es cruzada
-El comprobante lo entrega el **agente**; el hash de referencia y el estado `SETTLED` vienen del **core**. Si el agente altera el comprobante después de liquidar, su SHA-256 deja de coincidir con el que registró el core (caso E). Un solo emisor de evidencia no basta.
-
-## Lógica de decisión
-1. Cualquier criterio `FAIL` → **REJECTED**
-2. Si no, cualquier `MISSING` o `REVIEW` → **NEEDS HUMAN REVIEW**
-3. Si todo es `PASS` → **VERIFIED**
-
-La ausencia de información nunca se convierte en un resultado positivo.
+`test_mcp_tools_cannot_approve` verifica que ninguna herramienta MCP permita aprobar.
 
 ## API
 | Método | Ruta | Uso |
 |---|---|---|
-| POST | `/mandates` | Crear mandato (valida esquema y umbral ≤ máximo) |
-| GET | `/mandates`, `/mandates/{id}` | Consultar |
-| POST | `/mandates/{id}/revoke` | Revocar |
-| POST | `/executions` | Enviar afirmación + evidencia → reporte |
-| GET | `/executions/{id}` | Reporte |
-| POST | `/executions/{id}/review` | Aprobación/rechazo humano → re-verificación |
-| POST | `/demo/{A..G}?mandate_id=` | Ejecutar escenario simulado |
-| GET | `/overview` | Contadores reales |
-| GET | `/audit`, `/audit/verify` | Línea de tiempo y verificación de la cadena |
+| POST | `/agent/setup` | Reinicia la billetera simulada y crea el mandato de la demo |
+| GET | `/wallet` | Saldos, tarjeta y cotización simulada |
+| GET | `/agent/inbox` | Cobros del mes (simulados) |
+| POST | `/proposals` | El agente propone; responde ALLOW, NEEDS_APPROVAL o BLOCK con la explicación |
+| POST | `/proposals/{id}/decision` | Aprobación humana |
+| POST | `/proposals/{id}/execute` | Ejecuta si está permitido (403 si no) |
+| POST | `/card/freeze` | Congela la tarjeta |
+| GET | `/executions/{id}` | Reporte de verificación |
+| GET | `/audit`, `/audit/verify` | Auditoría y verificación de la cadena |
+| POST/GET | `/mandates…` | Gestión de mandatos (crear, revocar) |
 
-## Amenazas consideradas
+## Amenazas y controles
 | Amenaza | Control | Prueba |
 |---|---|---|
-| Afirmar sin evidencia | EV-1..EV-6 → MISSING | `test_missing_evidence_never_verified` |
-| Comprobante alterado | EV-3 hash vs core | `test_tampered_receipt_detected` |
-| Evidencia de otro mandato | AUTH-1, EV-4 | escenario G |
-| Mandato revocado / expirado | AUTH-2, AUTH-3 | `test_revoked_and_expired` |
-| Agente suplantado | AUTH-4 | `test_wrong_agent_rejected` |
-| Beneficiario / monto fuera de límite | SCOPE-2, LIMIT-1 | escenarios C, D |
-| Montos altos sin consentimiento | HITL-1 | `test_human_approval_flow` |
-| Alterar el historial | cadena de hashes | `test_audit_chain_detects_tampering` |
+| Pago alto sin consentimiento | HITL-1 antes de ejecutar | `test_high_amount_needs_approval_before_moving_money` |
+| El agente se aprueba solo | Sin herramienta MCP de aprobación | `test_mcp_tools_cannot_approve` |
+| Pasarse del presupuesto | BUDGET-1 pide aprobación | `test_budget_overrun_asks_approval` |
+| Cobro raro o desconocido | SCOPE-2 bloquea y sugiere congelar | `test_unknown_merchant_and_duplicate_blocked` |
+| Cobro duplicado | DUP-1 | ídem |
+| Tarjeta comprometida | CARD-1 | `test_frozen_card_blocks` |
+| Agente suplantado | AUTH-4 | `test_wrong_agent_blocked` |
+| Comprobante alterado | EV-3 (hash vs core) | `test_tampered_receipt_detected` |
+| Mandato revocado o expirado | AUTH-2, AUTH-3 | `test_revoked_and_expired` |
+| Alterar el historial | Cadena de hashes | `test_audit_chain_detects_tampering` |
+
+## Llevarlo a Belo
+`wallet.py` es la única pieza simulada. Si se reemplazan `pay`, `convert_usdc_to_ars` y `freeze_card` por llamadas al MCP o la API de Belo, la evidencia `core_confirmation` pasa a venir de Belo y el resto del sistema no cambia.
 
 ## Límites honestos
-- **Sin enforcement:** PACT verifica y registra; no bloquea la ejecución del agente. Integrarse antes del core (pre-autorización) es el siguiente paso.
-- **Tamper-evident, no inmutable:** quien controla la base podría reescribir toda la cadena; para producción se anclaría el último hash fuera del sistema o se usarían firmas.
-- **Datos simulados:** no hay conexión a un core bancario real.
+Datos simulados, cotización ficticia, estado del agente en memoria y audit trail tamper-evident (no inmutable).

@@ -1,0 +1,58 @@
+{
+  "properties": {
+    "mandate_id": {
+      "title": "Mandate Id",
+      "type": "string"
+    },
+    "agent_id": {
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "beneficiary": {
+      "minLength": 1,
+      "title": "Beneficiary",
+      "type": "string"
+    },
+    "concept": {
+      "default": "",
+      "title": "Concept",
+      "type": "string"
+    },
+    "amount": {
+      "exclusiveMinimum": 0,
+      "title": "Amount",
+      "type": "number"
+    },
+    "currency": {
+      "const": "ARS",
+      "default": "ARS",
+      "title": "Currency",
+      "type": "string"
+    },
+    "operation": {
+      "default": "bill_payment",
+      "enum": [
+        "bill_payment",
+        "transfer",
+        "card_payment",
+        "conversion"
+      ],
+      "title": "Operation",
+      "type": "string"
+    },
+    "rationale": {
+      "default": "",
+      "description": "Por qué el agente propone esta operación",
+      "title": "Rationale",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mandate_id",
+    "agent_id",
+    "beneficiary",
+    "amount"
+  ],
+  "title": "ProposalIn",
+  "type": "object"
+}

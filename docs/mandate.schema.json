@@ -1,16 +1,101 @@
 {
   "properties": {
-    "issuer": {"examples": ["human:cliente-001"], "minLength": 3, "title": "Issuer", "type": "string"},
-    "agent_id": {"examples": ["agent:asistente-pagos"], "minLength": 3, "title": "Agent Id", "type": "string"},
-    "objective": {"minLength": 5, "title": "Objective", "type": "string"},
-    "allowed_operations": {"items": {"enum": ["bill_payment", "transfer", "card_payment"], "type": "string"}, "minItems": 1, "title": "Allowed Operations", "type": "array"},
-    "allowed_beneficiaries": {"items": {"type": "string"}, "minItems": 1, "title": "Allowed Beneficiaries", "type": "array"},
-    "max_amount": {"exclusiveMinimum": 0, "title": "Max Amount", "type": "number"},
-    "currency": {"default": "PEN", "enum": ["PEN", "USD"], "title": "Currency", "type": "string"},
-    "hitl_threshold": {"minimum": 0, "title": "Hitl Threshold", "type": "number"},
-    "expires_at": {"format": "date-time", "title": "Expires At", "type": "string"}
+    "issuer": {
+      "examples": [
+        "human:cliente-001"
+      ],
+      "minLength": 3,
+      "title": "Issuer",
+      "type": "string"
+    },
+    "agent_id": {
+      "examples": [
+        "agent:asistente-pagos"
+      ],
+      "minLength": 3,
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "objective": {
+      "minLength": 5,
+      "title": "Objective",
+      "type": "string"
+    },
+    "allowed_operations": {
+      "items": {
+        "enum": [
+          "bill_payment",
+          "transfer",
+          "card_payment",
+          "conversion"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Allowed Operations",
+      "type": "array"
+    },
+    "allowed_beneficiaries": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Allowed Beneficiaries",
+      "type": "array"
+    },
+    "max_amount": {
+      "description": "Límite por operación",
+      "exclusiveMinimum": 0,
+      "title": "Max Amount",
+      "type": "number"
+    },
+    "currency": {
+      "default": "PEN",
+      "enum": [
+        "ARS",
+        "USDC",
+        "PEN",
+        "USD"
+      ],
+      "title": "Currency",
+      "type": "string"
+    },
+    "hitl_threshold": {
+      "description": "Desde este monto se pide aprobación humana",
+      "minimum": 0,
+      "title": "Hitl Threshold",
+      "type": "number"
+    },
+    "monthly_budget": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Presupuesto del periodo",
+      "title": "Monthly Budget"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "title": "Expires At",
+      "type": "string"
+    }
   },
-  "required": ["issuer", "agent_id", "objective", "allowed_operations", "allowed_beneficiaries", "max_amount", "hitl_threshold", "expires_at"],
+  "required": [
+    "issuer",
+    "agent_id",
+    "objective",
+    "allowed_operations",
+    "allowed_beneficiaries",
+    "max_amount",
+    "hitl_threshold",
+    "expires_at"
+  ],
   "title": "MandateIn",
   "type": "object"
 }
