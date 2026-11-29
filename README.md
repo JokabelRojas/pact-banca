@@ -7,7 +7,7 @@
 | | |
 |---|---|
 | 🖥️ Demo | https://jokabelrojas.github.io/pact-banca/ |
-| 🎤 Pitch | https://jokabelrojas.github.io/pact-banca/pitch.html · [video en Drive](https://drive.google.com/drive/folders/1EtFSGkYCVbggBGBOKReiuix53LKHOPY5?usp=sharing) |
+| 🎤 Pitch | https://jokabelrojas.github.io/pact-banca/pitch.html · [▶ video](https://drive.google.com/file/d/1_Gq33mgKYPdT1RVNJ554pm33oaQRWOIo/view?usp=sharing) |
 | 📐 Arquitectura | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 
 ---
