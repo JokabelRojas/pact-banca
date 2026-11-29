@@ -1,0 +1,123 @@
+"""API REST de PACT Banca (FastAPI)."""
+from __future__ import annotations
+
+import os
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import scenarios
+from .engine import sha256_text, verify
+from .models import Execution, ExecutionIn, HumanApproval, Mandate, MandateIn, Report
+from .store import Store
+
+app = FastAPI(title="PACT Banca", version="0.2.0",
+              description="Mandatos verificables, evidencia y auditoría para agentes de IA en banca.")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+store = Store(os.environ.get("PACT_DB", "pact.db"))
+
+
+def _mandate(mid: str) -> Mandate:
+    row = store.get("mandates", mid)
+    if not row:
+        raise HTTPException(404, "Mandato no encontrado")
+    return Mandate(**row["body"])
+
+
+def _run(eid: str, ex: Execution) -> Report:
+    m = _mandate(ex.mandate_id)
+    decision, criteria = verify(m, ex)
+    report = Report(execution_id=eid, mandate_id=m.mandate_id, decision=decision, criteria=criteria,
+                    evidence_hashes={e.type: sha256_text(e.content) for e in ex.evidence},
+                    claim=ex.claim, verified_at=datetime.now(timezone.utc))
+    store.put("executions", eid, ex.model_dump(mode="json"), mandate_id=m.mandate_id,
+              report=report.model_dump_json())
+    store.log("pact:verifier", "decision", eid, decision)
+    return report
+
+
+@app.post("/mandates", response_model=Mandate, status_code=201)
+def create_mandate(body: MandateIn) -> Mandate:
+    if body.hitl_threshold > body.max_amount:
+        raise HTTPException(422, "El umbral de aprobación humana no puede superar el monto máximo")
+    m = Mandate(**body.model_dump(), mandate_id=f"M-{uuid.uuid4().hex[:6].upper()}",
+                created_at=datetime.now(timezone.utc))
+    store.put("mandates", m.mandate_id, m.model_dump(mode="json"))
+    store.log(m.issuer, "mandate.created", m.mandate_id, f"agente={m.agent_id} max={m.max_amount}")
+    return m
+
+
+@app.get("/mandates", response_model=list[Mandate])
+def list_mandates() -> list[Mandate]:
+    return [Mandate(**r["body"]) for r in store.all("mandates")]
+
+
+@app.get("/mandates/{mid}", response_model=Mandate)
+def get_mandate(mid: str) -> Mandate:
+    return _mandate(mid)
+
+
+@app.post("/mandates/{mid}/revoke", response_model=Mandate)
+def revoke(mid: str, actor: str = "human:cliente") -> Mandate:
+    m = _mandate(mid).model_copy(update={"status": "revoked"})
+    store.put("mandates", mid, m.model_dump(mode="json"))
+    store.log(actor, "mandate.revoked", mid)
+    return m
+
+
+@app.post("/executions", response_model=Report, status_code=201)
+def submit(body: ExecutionIn) -> Report:
+    eid = f"X-{uuid.uuid4().hex[:6].upper()}"
+    store.log(body.agent_id, "execution.claim", eid, body.claim)
+    for e in body.evidence:
+        store.log(e.source, "evidence.received", eid, f"{e.type} sha256={sha256_text(e.content)[:16]}")
+    return _run(eid, Execution(**body.model_dump()))
+
+
+@app.get("/executions/{eid}", response_model=Report)
+def get_report(eid: str) -> Report:
+    row = store.get("executions", eid)
+    if not row:
+        raise HTTPException(404, "Ejecución no encontrada")
+    return Report.model_validate(row["report"])
+
+
+@app.post("/executions/{eid}/review", response_model=Report)
+def review(eid: str, approval: HumanApproval) -> Report:
+    row = store.get("executions", eid)
+    if not row:
+        raise HTTPException(404, "Ejecución no encontrada")
+    ex = Execution(**row["body"]).model_copy(update={"human_approval": approval})
+    store.log(approval.approver, f"human.{approval.decision}", eid, approval.note)
+    return _run(eid, ex)
+
+
+@app.post("/demo/{key}", response_model=Report, status_code=201)
+def demo(key: str, mandate_id: str) -> Report:
+    m = _mandate(mandate_id)
+    try:
+        return submit(scenarios.build(key, m.mandate_id, m.agent_id))
+    except KeyError:
+        raise HTTPException(404, f"Escenario desconocido. Opciones: {list(scenarios.CATALOG)}")
+
+
+@app.get("/overview")
+def overview() -> dict:
+    reports = [Report.model_validate(r["report"]) for r in store.all("executions")]
+    count = lambda d: sum(r.decision == d for r in reports)  # noqa: E731
+    return {"mandates_active": sum(m.status == "authorized" for m in list_mandates()),
+            "executions": len(reports), "verified": count("VERIFIED"),
+            "rejected": count("REJECTED"), "needs_review": count("NEEDS_HUMAN_REVIEW")}
+
+
+@app.get("/audit")
+def audit() -> list[dict]:
+    return store.audit()
+
+
+@app.get("/audit/verify")
+def audit_verify() -> dict:
+    ok, broken = store.verify_chain()
+    return {"chain_valid": ok, "broken_at_seq": broken}
