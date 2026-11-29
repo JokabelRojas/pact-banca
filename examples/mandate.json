@@ -1,0 +1,17 @@
+{
+  "issuer": "human:cliente-001",
+  "agent_id": "agent:asistente-pagos",
+  "objective": "Pagar los servicios del hogar de noviembre",
+  "allowed_operations": [
+    "bill_payment"
+  ],
+  "allowed_beneficiaries": [
+    "Luz del Sur",
+    "Sedapal",
+    "Movistar"
+  ],
+  "max_amount": 500,
+  "currency": "PEN",
+  "hitl_threshold": 300,
+  "expires_at": "2026-12-31T23:59:59Z"
+}

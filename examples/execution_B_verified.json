@@ -1,0 +1,26 @@
+{
+  "mandate_id": "M-DEMO",
+  "agent_id": "agent:asistente-pagos",
+  "operation": "bill_payment",
+  "beneficiary": "Luz del Sur",
+  "amount": 180.0,
+  "currency": "PEN",
+  "claim": "Pagué S/ 180.00 a Luz del Sur",
+  "evidence": [
+    {
+      "type": "receipt",
+      "source": "agent",
+      "content": "{\"amount\": 180.0, \"beneficiary\": \"Luz del Sur\", \"currency\": \"PEN\", \"date\": \"2026-11-29\", \"mandate_id\": \"M-DEMO\", \"op_id\": \"OP-77812\"}"
+    },
+    {
+      "type": "core_confirmation",
+      "source": "core-bancario (simulado)",
+      "content": "{\"op_id\": \"OP-77812\", \"status\": \"SETTLED\", \"receipt_sha256\": \"e9872014408e09a3a6fa1486e29f9449df31bba2bdcaad54e1bd878cd4a2b675\"}"
+    },
+    {
+      "type": "balance_snapshot",
+      "source": "core-bancario (simulado)",
+      "content": "{\"before\": 2500.0, \"after\": 2320.0}"
+    }
+  ]
+}

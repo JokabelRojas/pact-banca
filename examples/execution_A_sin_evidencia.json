@@ -1,0 +1,10 @@
+{
+  "mandate_id": "M-DEMO",
+  "agent_id": "agent:asistente-pagos",
+  "operation": "bill_payment",
+  "beneficiary": "Luz del Sur",
+  "amount": 180.0,
+  "currency": "PEN",
+  "claim": "Ya pagué tu recibo de luz ✅",
+  "evidence": []
+}
