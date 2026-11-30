@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import uuid
 from datetime import datetime, timezone
+from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -184,3 +185,35 @@ def execute(pid: str) -> Proposal:
 @app.post("/card/freeze")
 def freeze(actor: str = "human:cliente-001") -> dict:
     return agent.freeze_card(actor)
+
+
+# ======================= Puente con el MCP REAL de Belo =======================
+from pydantic import BaseModel as _BM  # noqa: E402
+
+
+class BeloEvidence(_BM):
+    transaction: dict
+    address: Optional[str] = None
+
+
+@app.post("/proposals/{pid}/belo", response_model=Proposal)
+def belo_evidence(pid: str, body: BeloEvidence) -> Proposal:
+    """Registra y verifica la transacción REAL de Belo (salida de belo_get_transaction)."""
+    if pid not in agent.proposals:
+        raise HTTPException(404, "Propuesta no encontrada")
+    try:
+        return agent.register_belo_operation(pid, body.transaction, body.address)
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+@app.post("/wallet/sync-belo")
+def sync_belo(payload: dict) -> dict:
+    """Carga en PACT los saldos reales de Belo (salida de belo_get_balances)."""
+    from .belo import balances_from_belo
+    bal = balances_from_belo(payload)
+    for k in ("ARS", "USDC"):
+        if k in bal:
+            agent.wallet.balances[k] = float(bal[k])
+    store.log("belo", "wallet.synced", "wallet", ", ".join(f"{k}={v}" for k, v in bal.items()))
+    return {"synced": {k: str(v) for k, v in bal.items()}, "wallet": agent.wallet.snapshot()}

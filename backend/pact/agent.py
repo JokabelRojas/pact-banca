@@ -114,6 +114,48 @@ class AgentService:
         self.proposals[pid] = p
         return p
 
+    def register_belo_operation(self, pid: str, tx: dict, address: Optional[str] = None) -> Proposal:
+        """Registra una operación REAL hecha en Belo para una propuesta de PACT y la verifica.
+
+        - BLOCK nunca se puede registrar: PACT ya dijo que no.
+        - NEEDS_APPROVAL: la aprobación humana es la que la persona dio EN BELO con su código
+          (BELO-2 debe ser 'approved'), o la que dio en PACT.
+        """
+        from .belo import verify_belo_transaction
+        from .models import Report
+        p = self.proposals[pid]
+        m = self._mandate(p.mandate_id)
+        if p.pre_decision == "BLOCK" or p.status in ("blocked", "rejected_by_human"):
+            raise PermissionError("PACT bloqueó esta operación: no debía ejecutarse en Belo.")
+        criteria = verify_belo_transaction(p, tx, address)
+        data = tx.get("data", tx)
+        belo_approved = (data.get("approval") or {}).get("status") == "approved" if isinstance(data.get("approval"), dict) \
+            else data.get("approval") == "approved"
+        if p.status == "pending_approval" and not belo_approved:
+            criteria.append(type(criteria[0])(id="HITL-1", rule="Aprobación humana registrada", result="FAIL",
+                                              evidence="sin aprobación", reason="Monto alto sin aprobación de la persona"))
+        results = {c.result for c in criteria}
+        decision = "REJECTED" if "FAIL" in results else ("NEEDS_HUMAN_REVIEW" if "MISSING" in results else "VERIFIED")
+        eid = f"X-{uuid.uuid4().hex[:6].upper()}"
+        self.store.log("belo", "evidence.received", eid, f"transaction={data.get('id', '?')} status={data.get('status')}")
+        rep = Report(execution_id=eid, mandate_id=m.mandate_id, decision=decision, criteria=criteria,
+                     evidence_hashes={"belo_transaction": engine.sha256_text(__import__('json').dumps(tx, sort_keys=True))},
+                     claim=f"Pagué {p.amount:.2f} {p.currency} a {p.beneficiary} (Belo)", verified_at=datetime.now(timezone.utc))
+        self.store.put("executions", eid, {"belo_transaction": tx}, mandate_id=m.mandate_id, report=rep.model_dump_json())
+        self.store.log("pact:verifier", "decision", eid, decision)
+        ok = decision == "VERIFIED"
+        p = p.model_copy(update={"status": "executed" if ok else "failed", "execution_id": eid})
+        self.proposals[pid] = p
+        from .explain import money
+        if ok:
+            p.explanation = (f"Pagué {money(p.amount)} a {p.beneficiary} desde tu cuenta de Belo. "
+                             f"Lo aprobaste en Belo con tu código. Verifiqué la operación con Belo: monto, destinatario y estado coinciden.")
+        else:
+            p.explanation = "La operación en Belo no coincide con lo aprobado: " + \
+                "; ".join(c.reason for c in criteria if c.result != "PASS") + "."
+        self.proposals[pid] = p
+        return p
+
     def freeze_card(self, actor: str) -> dict:
         self.wallet.freeze_card()
         self.store.log(actor, "card.frozen", "card", "Tarjeta congelada")

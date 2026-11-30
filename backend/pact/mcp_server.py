@@ -27,7 +27,9 @@ mcp = FastMCP(
         "datos simulados). Antes de pagar SIEMPRE usa proponer_pago: PACT revisa las reglas del cliente. "
         "Si la respuesta es NEEDS_APPROVAL, pide a la persona que apruebe en la app de PACT y espera; "
         "nunca intentes evitar la aprobación. Si es BLOCK, no insistas: explica el motivo. "
-        "Después de ejecutar, cuenta en lenguaje simple qué hiciste, por qué y con cuánta plata."
+        "Después de ejecutar, cuenta en lenguaje simple qué hiciste, por qué y con cuánta plata. "
+        "Si también tienes el MCP de Belo: primero proponer_pago en PACT; solo si no es BLOCK, cotiza en Belo y "
+        "deja que la persona apruebe en Belo; luego pasa belo_get_transaction a registrar_operacion_belo."
     ),
 )
 
@@ -108,6 +110,21 @@ async def ver_verificacion(execution_id: str) -> dict:
 async def congelar_tarjeta() -> dict:
     """Congela la tarjeta ante un cobro raro. Es una acción de protección: no mueve dinero."""
     return await _call("POST", "/card/freeze", params={"actor": AGENT_ID})
+
+
+@mcp.tool()
+async def sincronizar_saldos_belo(respuesta_belo_get_balances: dict) -> dict:
+    """Carga en PACT los saldos REALES de Belo. Pásale tal cual la respuesta de belo_get_balances."""
+    return await _call("POST", "/wallet/sync-belo", json=respuesta_belo_get_balances)
+
+
+@mcp.tool()
+async def registrar_operacion_belo(proposal_id: str, transaccion_belo: dict, direccion: str = "") -> dict:
+    """Después de pagar en Belo (la persona aprobó con su código), pásale a PACT la respuesta de
+    belo_get_transaction. PACT la verifica contra la propuesta aprobada, la explica y la audita.
+    Nunca uses Belo para una propuesta que PACT bloqueó."""
+    return _brief(await _call("POST", f"/proposals/{proposal_id}/belo",
+                              json={"transaction": transaccion_belo, "address": direccion or None}))
 
 
 if __name__ == "__main__":
